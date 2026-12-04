@@ -41,18 +41,31 @@ def _hint_level(week: int, student_number: int) -> int:
     return 2
 
 
+FOCUS_STEP = {"3": "이항", "5": "괄호 풀기"}
+
+
+def _is_stuck(class_id: str, idx: int) -> bool:
+    """시연 핵심 단계 막힘 패턴.
+    3반 이항 = 60% (전체에서 가장 높게), 5반 괄호 풀기 = 6/13 ≈ 46% (3반보다 확실히 낮게).
+    5반 주기(13)에서 막히지 않는 구간은 최대 7칸이라, 학생 8세션 안에 최소 1번은 막힌다
+    → DISTRIBUTE_PARTIAL 학생 10명 유지."""
+    if class_id == "3":
+        return idx % 5 < 3
+    return idx % 13 < 6
+
+
 def _event_for_session(
     class_id: str,
     student_number: int,
     session_number: int,
     class_session_number: int,
 ) -> tuple[str | None, str | None]:
-    if class_id in ("3", "5"):
-        is_stuck = class_session_number % 5 < 3
-        step = "이항" if class_id == "3" else "괄호 풀기"
+    if class_id in FOCUS_STEP:
+        is_stuck = _is_stuck(class_id, class_session_number)
+        step = FOCUS_STEP[class_id]
         previous_stuck = sum(
             (student_number - 1) * SESSIONS_PER_STUDENT + n < class_session_number
-            and ((student_number - 1) * SESSIONS_PER_STUDENT + n) % 5 < 3
+            and _is_stuck(class_id, (student_number - 1) * SESSIONS_PER_STUDENT + n)
             for n in range(SESSIONS_PER_STUDENT)
         )
         misconception = (
@@ -78,6 +91,19 @@ def main() -> None:
     sessions = []
     events = []
 
+    # 히트맵이 자연스럽게 보이도록: 반·단계마다 8~22%의 배경 막힘 (오개념 없이 기록 → 오개념 집계는 그대로)
+    # 시연 핵심 칸(3반 이항, 5반 괄호 풀기)에는 넣지 않는다. 별도 RNG라 기존 시간·점수 값과 독립.
+    noise_rng = random.Random(7)
+    noise_rate = {
+        (cid, step): noise_rng.uniform(0.08, 0.22)
+        for cid in CLASS_IDS
+        for step in STEPS
+        if FOCUS_STEP.get(cid) != step
+    }
+    # 관심 필요 학생: 반마다 3~5명, 번호를 섞어서
+    alert_rng = random.Random(11)
+    alert_numbers = {cid: set(alert_rng.sample(range(1, STUDENT_COUNT + 1), alert_rng.randint(3, 5))) for cid in CLASS_IDS}
+
     for class_id in CLASS_IDS:
         class_session_number = 0
         for student_number in range(1, STUDENT_COUNT + 1):
@@ -88,9 +114,10 @@ def main() -> None:
                 problem_id = "eq05" if class_id == "5" else PROBLEM_IDS[(student_number + session_number) % len(PROBLEM_IDS)]
                 hint_level = _hint_level(week, student_number)
                 solved = int(session_number != SESSIONS_PER_STUDENT - 1)
-                is_alert_student = student_number <= 4
+                is_alert_student = student_number in alert_numbers[class_id]
+                # 관심 필요 학생은 설명 점수 20~45 → 학습률 50% 미만, 나머지는 70~95
                 explain_score = (
-                    (25 + student_number * 2) if is_alert_student else random.randint(70, 95)
+                    random.randint(20, 45) if is_alert_student else random.randint(70, 95)
                 ) if solved else None
                 step, misconception = _event_for_session(
                     class_id, student_number, session_number, class_session_number
@@ -121,6 +148,10 @@ def main() -> None:
                             sessions[-1][-1],
                         )
                     )
+                for noise_step in STEPS:
+                    rate = noise_rate.get((class_id, noise_step))
+                    if rate and noise_step != step and noise_rng.random() < rate:
+                        events.append((session_id, student_id, class_id, noise_step, None, sessions[-1][-1]))
                 class_session_number += 1
 
     with get_conn() as conn:
