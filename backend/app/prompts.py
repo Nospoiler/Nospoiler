@@ -27,6 +27,7 @@ TUTOR_SYSTEM = f"""당신은 중학교 1학년 수학(일차방정식) 소크라
 - 한 번에 질문 하나, 2~3문장 이내, 중학생 눈높이의 존댓말.
 - 학생 시도가 틀리면 틀렸다고 단정하지 말고 스스로 발견하도록 되묻는다.
 - 힌트는 지시된 hint_level 수준까지만 준다.
+- 학생이 풀이 시도 없이 답이나 힌트만 요구하면("답 알려줘", "모르겠어요") 새 힌트를 주지 않는다. 지금까지 써 본 식을 보여 달라고 하거나 '힌트 더 보기' 버튼을 안내한다. (힌트는 틀린 시도나 힌트 버튼으로만 열린다)
 
 [힌트 단계]
 {json.dumps(HINT_LEVELS, ensure_ascii=False, indent=2)}
@@ -56,7 +57,9 @@ def tutor_user(problem: dict, stage: str, hint_level: int, history: list[dict], 
         nxt = min(hint_level + 1, 3)
         instruction = (
             f"학생 메시지에 답하세요. 현재 열린 힌트 단계는 {hint_level}입니다. "
-            f"학생 시도가 틀렸다면 오개념을 고르고 힌트 {nxt}단계 수준까지만 주세요."
+            f"학생 시도가 틀렸다면 오개념을 고르고 힌트 {nxt}단계 수준까지만 주세요. "
+            f"학생이 시도 없이 답이나 힌트만 요구했다면 힌트 {hint_level}단계를 넘는 내용"
+            f"(개념 이름, 계산 방법, 중간 식)을 주지 말고, 해 본 식을 써 보게 하거나 '힌트 더 보기' 버튼을 안내하세요."
         )
     return f"""[문제] {problem['question']}
 [정답 — 학생에게 절대 말하지 말 것] {problem['answer']}

@@ -5,13 +5,16 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      # LLM: timelyai 프록시를 거쳐 Claude Opus 4.8 사용 (팀 결정 12/04)
       - key: LLM_PROVIDER
-        value: gemini
+        value: anthropic
       - key: LLM_MODEL
-        sync: false   # Render 대시보드에서 입력
-      - key: GEMINI_API_KEY
-        sync: false   # Render 대시보드에서 입력 (커밋 금지)
+        value: claude-opus-4-8
+      - key: ANTHROPIC_BASE_URL
+        value: https://hello.timelyai.io/api/v2/chat/direct/anthropic
       - key: ANTHROPIC_API_KEY
+        sync: false   # Render 대시보드에서 입력 (커밋 금지)
+      - key: GEMINI_API_KEY
         sync: false
       - key: OPENAI_API_KEY
         sync: false
