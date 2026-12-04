@@ -2,12 +2,8 @@
 // 뼈대: 레이아웃 + API 연결까지. 컴포넌트 분리·디자인은 여기서부터 다듬는다.
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { getSession } from '../auth'
 import type { ChatResponse, ExplainResponse, Problem } from '../types'
-
-// 학생 ID 형식 1-{반}-{번호:02d}
-const STUDENT_IDS = [1, 2, 3, 4, 5].flatMap((c) =>
-  [1, 2, 3, 7].map((n) => `1-${c}-${String(n).padStart(2, '0')}`),
-)
 
 interface Msg {
   role: 'student' | 'ai'
@@ -15,7 +11,9 @@ interface Msg {
 }
 
 export default function StudentPage() {
-  const [studentId, setStudentId] = useState('1-3-07')
+  // 첫 화면에서 고른 학생 ID (형식 1-{반}-{번호:02d}). RequireRole이 있어서 항상 student 세션이다.
+  const session = getSession()
+  const studentId = session?.role === 'student' ? session.studentId : '1-3-07'
   const classId = studentId.split('-')[1]
   const [problems, setProblems] = useState<Problem[]>([])
   const [current, setCurrent] = useState<Problem | null>(null)
@@ -88,18 +86,6 @@ export default function StudentPage() {
     <div className="flex h-[calc(100vh-57px)]">
       {/* 왼쪽: 문제 목록 */}
       <aside className="w-64 shrink-0 overflow-y-auto border-r bg-white p-4">
-        <label className="mb-3 block text-xs text-slate-500">
-          학생 ID
-          <select
-            className="mt-1 block w-full rounded border px-2 py-1 text-sm text-slate-900"
-            value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-          >
-            {STUDENT_IDS.map((id) => (
-              <option key={id}>{id}</option>
-            ))}
-          </select>
-        </label>
         <h2 className="mb-2 text-sm font-semibold">{classId}반 오늘의 문제</h2>
         <ul className="space-y-2">
           {problems.map((p) => (
