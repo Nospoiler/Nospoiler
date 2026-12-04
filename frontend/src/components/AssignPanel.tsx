@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { STEPS, type FullProblem, type SolutionStep } from '../types'
 
-export default function AssignPanel({ onClose }: { onClose: () => void }) {
+export default function AssignPanel({ onClose, defaultClassId = '3' }: { onClose: () => void; defaultClassId?: string }) {
   const [bank, setBank] = useState<FullProblem[]>([])
-  const [classId, setClassId] = useState('3')
+  const [classId, setClassId] = useState(defaultClassId)
   const [selected, setSelected] = useState<string[]>([])
   const [msg, setMsg] = useState('')
 
