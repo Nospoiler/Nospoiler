@@ -1,4 +1,4 @@
-import { studentLabel, type Session } from '../session.ts'
+import { studentLabel, type Session } from '../auth'
 
 interface Props {
     session: Session | null
