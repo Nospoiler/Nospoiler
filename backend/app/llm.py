@@ -1,7 +1,7 @@
 """LLM 호출 래퍼. 항상 JSON(dict)을 돌려준다.
 
 call_json(system, user, fallback):
-  - 응답에서 JSON을 파싱, 실패하면 1회 재시도
+  - 응답에서 JSON을 파싱, 실패하면 1회 재시도 (단, 시간 초과는 재시도 없이 바로 fallback)
   - 그래도 실패하면(키 없음, 네트워크 오류 포함) fallback을 그대로 돌려준다 → 데모 중 화면이 깨지지 않음
 """
 import json
@@ -16,10 +16,17 @@ log = logging.getLogger("llm")
 
 PROVIDER = os.getenv("LLM_PROVIDER", "anthropic").strip().lower()
 MODEL = os.getenv("LLM_MODEL", "").strip()
-DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5"}
-# 호출 1회 제한 시간(초). call_json이 1회 재시도하므로 최악의 대기 시간은 약 2배.
-# SDK 자체 재시도는 끈다 (켜 두면 재시도가 겹쳐 수십 초 멈출 수 있음).
+# LLM_MODEL을 비웠을 때 쓰는 기본 모델 (팀은 render.yaml/.env에서 LLM_MODEL을 지정해서 씀)
+DEFAULT_MODELS = {
+    "anthropic": "claude-sonnet-5-5",
+    "openai": "gpt-4.1-mini",
+    "gemini": "gemini-2.5-flash",
+}
+# 호출 1회 제한 시간(초). 넘으면 재시도 없이 fallback → 최악의 대기 시간도 약 TIMEOUT초.
+# SDK 자체 재시도도 끈다 (켜 두면 재시도가 겹쳐 수십 초 멈출 수 있음).
 TIMEOUT = float(os.getenv("LLM_TIMEOUT", "15"))
+# 응답 최대 토큰. 생각(thinking) 토큰까지 포함하는 모델에서 JSON이 잘리지 않게 넉넉히.
+MAX_TOKENS = 4000
 
 
 def _model() -> str:
@@ -36,7 +43,7 @@ def _call_raw(system: str, user: str) -> str:
         client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"), timeout=TIMEOUT, max_retries=0)
         res = client.messages.create(
             model=_model(),
-            max_tokens=1024,
+            max_tokens=MAX_TOKENS,
             system=system,
             messages=[{"role": "user", "content": user}],
         )
@@ -85,6 +92,12 @@ def _parse(text: str) -> dict:
     return data
 
 
+def _is_timeout(e: Exception) -> bool:
+    """제공자마다 예외 이름이 달라서 이름/메시지로 판별 (APITimeoutError, ReadTimeout, DeadlineExceeded 등)"""
+    text = f"{type(e).__name__} {e}".lower()
+    return any(k in text for k in ("timeout", "timed out", "deadline"))
+
+
 def call_json(system: str, user: str, fallback: dict) -> dict:
     for attempt in range(2):  # 최초 1회 + 재시도 1회
         t = time.perf_counter()
@@ -92,6 +105,8 @@ def call_json(system: str, user: str, fallback: dict) -> dict:
             result = _parse(_call_raw(system, user))
             log.info("LLM 응답 %.1f초 (%s회차)", time.perf_counter() - t, attempt + 1)
             return result
-        except Exception as e:  # noqa: BLE001  (타임아웃 포함)
+        except Exception as e:  # noqa: BLE001
             log.warning("LLM 실패 %.1f초 (%s회차): %s", time.perf_counter() - t, attempt + 1, e)
+            if _is_timeout(e):
+                break  # 시간 초과는 재시도하면 화면이 더 오래 멈추므로 바로 기본 응답
     return dict(fallback)

@@ -12,6 +12,7 @@ VALID_STAGES = {"diagnose", "hint", "explain", "done"}
 
 FALLBACK_REPLY = "좋아요. 지금 어느 단계까지 해봤는지 식으로 한 번 써 줄래요?"
 SAFE_REPLY = "정답은 직접 찾아야 실력이 돼요! 지금 식에서 다음에 할 일은 무엇일까요?"
+SOLVED_REPLY = "정답이에요, 잘했어요! 이제 왜 그렇게 풀었는지 각 단계를 자기 말로 설명해 줄래요?"
 
 
 class ChatBody(BaseModel):
@@ -71,6 +72,12 @@ def chat(body: ChatBody):
         fallback={"reply": FALLBACK_REPLY, "stage": s["stage"], "step": s["step"], "misconception": None, "solved": False},
     )
     out = _clean(raw, s, problem)
+
+    # 정답 서버 판정: 학생이 정답을 말했으면 AI 판단과 상관없이 설명 단계로 넘긴다
+    if S.says_answer(body.message, problem["answer"]):
+        if not out["solved"]:
+            out["reply"] = SOLVED_REPLY  # AI가 정답을 놓쳤을 때만 고정 문구로 교체
+        out.update(solved=True, stage="explain", misconception=None)
 
     hint_level = s["hint_level"]
     if out["misconception"]:
