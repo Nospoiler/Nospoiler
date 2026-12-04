@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .db import init_db
 from .routers import chat, dashboard, problems
 
-app = FastAPI(title="소크라테스반 API")
+app = FastAPI(title="Nospoiler API")
 
 app.add_middleware(
     CORSMiddleware,

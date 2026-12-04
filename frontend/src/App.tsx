@@ -9,7 +9,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="flex items-center gap-4 border-b bg-white px-6 py-3">
-        <h1 className="text-lg font-bold">소크라테스반</h1>
+        <h1 className="text-lg font-bold">Nospoiler</h1>
         <nav className="flex gap-2 text-sm">
           <NavLink to="/student" className={linkClass}>학생</NavLink>
           <NavLink to="/teacher" className={linkClass}>교사</NavLink>
