@@ -46,7 +46,7 @@ FOCUS_STEP = {"3": "이항", "5": "괄호 풀기"}
 
 def _is_stuck(class_id: str, idx: int) -> bool:
     """시연 핵심 단계 막힘 패턴.
-    3반 이항 = 60% (전체에서 가장 높게), 5반 괄호 풀기 = 6/13 ≈ 46% (3반보다 확실히 낮게).
+    반당 240세션 기준 3반 이항은 60%, 5반 괄호 풀기는 47.5%.
     5반 주기(13)에서 막히지 않는 구간은 최대 7칸이라, 학생 8세션 안에 최소 1번은 막힌다
     → DISTRIBUTE_PARTIAL 학생 10명 유지."""
     if class_id == "3":
@@ -91,21 +91,17 @@ def main() -> None:
     sessions = []
     events = []
 
-    # 히트맵이 자연스럽게 보이도록: 반·단계마다 8~22%의 배경 막힘 (오개념 없이 기록 → 오개념 집계는 그대로)
-    # 시연 핵심 칸(3반 이항, 5반 괄호 풀기)에는 넣지 않는다. 별도 RNG라 기존 시간·점수 값과 독립.
+    # 배경 이벤트는 별도 RNG로 뽑아 시간과 점수에 영향을 주지 않는다.
     noise_rng = random.Random(7)
-    noise_rate = {
-        (cid, step): noise_rng.uniform(0.08, 0.22)
-        for cid in CLASS_IDS
-        for step in STEPS
-        if FOCUS_STEP.get(cid) != step
-    }
     # 관심 필요 학생: 반마다 3~5명, 번호를 섞어서
     alert_rng = random.Random(11)
     alert_numbers = {cid: set(alert_rng.sample(range(1, STUDENT_COUNT + 1), alert_rng.randint(3, 5))) for cid in CLASS_IDS}
 
     for class_id in CLASS_IDS:
         class_session_number = 0
+        background_candidates = {
+            step: [] for step in STEPS if FOCUS_STEP.get(class_id) != step
+        }
         for student_number in range(1, STUDENT_COUNT + 1):
             student_id = f"1-{class_id}-{student_number:02d}"
             for session_number in range(SESSIONS_PER_STUDENT):
@@ -123,6 +119,7 @@ def main() -> None:
                     class_id, student_number, session_number, class_session_number
                 )
 
+                created_at = _session_time(start, now, week)
                 sessions.append(
                     (
                         session_id,
@@ -134,7 +131,7 @@ def main() -> None:
                         step,
                         solved,
                         explain_score,
-                        _session_time(start, now, week),
+                        created_at,
                     )
                 )
                 if step:
@@ -145,14 +142,19 @@ def main() -> None:
                             class_id,
                             step,
                             misconception,
-                            sessions[-1][-1],
+                            created_at,
                         )
                     )
-                for noise_step in STEPS:
-                    rate = noise_rate.get((class_id, noise_step))
-                    if rate and noise_step != step and noise_rng.random() < rate:
-                        events.append((session_id, student_id, class_id, noise_step, None, sessions[-1][-1]))
+                for background_step, candidates in background_candidates.items():
+                    if background_step != step:
+                        candidates.append((session_id, student_id, class_id, background_step, None, created_at))
                 class_session_number += 1
+
+        # 기존 막힘을 포함해 시연 핵심 칸 이외의 최종 막힘률을 10~25%로 맞춘다.
+        for step_candidates in background_candidates.values():
+            target_count = round(class_session_number * noise_rng.uniform(0.10, 0.25))
+            existing_count = class_session_number - len(step_candidates)
+            events.extend(noise_rng.sample(step_candidates, max(0, target_count - existing_count)))
 
     with get_conn() as conn:
         conn.execute("DELETE FROM messages WHERE session_id LIKE 'dummy-%'")
