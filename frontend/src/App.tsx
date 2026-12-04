@@ -59,13 +59,14 @@ export default function App() {
           }
         />
         <Route
-          path="/teacher"
+          path="/dashboard"
           element={
             <RequireRole role="teacher">
               <TeacherPage />
             </RequireRole>
           }
         />
+        <Route path="/teacher" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </div>

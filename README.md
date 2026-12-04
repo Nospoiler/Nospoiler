@@ -102,7 +102,7 @@ npm run dev                   # http://localhost:5173
 ```
 
 - 학생 화면: http://localhost:5173/student
-- 교사 화면: http://localhost:5173/teacher
+- 교사 화면: http://localhost:5173/dashboard
 
 ## 배포 (Render)
 

@@ -16,7 +16,7 @@ export default function HomePage() {
   // 교사는 원클릭 입장 (데모용, 인증 없음)
   const startTeacher = () => {
     setSession({ role: 'teacher' })
-    navigate('/teacher')
+    navigate('/dashboard')
   }
 
   return (

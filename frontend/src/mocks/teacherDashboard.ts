@@ -2,15 +2,12 @@
 // 반 탭에서 학생별 히트맵을 그리려고 heatmap 행에 student_id를 추가로 넣는다.
 import { MISCONCEPTION_LABELS, STEPS, type Dashboard, type MisconceptionCode } from '../types'
 
-/** 공용 Dashboard 타입과 동일 (백엔드 #14에서 heatmap.student_id: string | null 확정) */
-export type TeacherDashboard = Dashboard
-
 // ---------------------------------------------------------------------------
 // 교사 대시보드 mock
 // 시연 시나리오: 3반 '이항' 칸이 가장 진하게(62%), 3반 자립도 41 → 60
 // ---------------------------------------------------------------------------
 type StudentRow = Dashboard['students'][number]
-type HeatRow = TeacherDashboard['heatmap'][number]
+type HeatRow = Dashboard['heatmap'][number]
 
 const STEP_LIST = STEPS
 
@@ -109,7 +106,7 @@ function countMisconceptions(students: MockStudent[], scale: number) {
     .sort((a, b) => b.count - a.count)
 }
 
-export function mockDashboardFor(classId: string): TeacherDashboard {
+export function mockDashboardFor(classId: string): Dashboard {
   const isAll = !(classId in CLASS_STUDENTS)
   const classIds = isAll ? Object.keys(CLASS_STUDENTS) : [classId]
   const students = classIds.flatMap((c) => CLASS_STUDENTS[c])
