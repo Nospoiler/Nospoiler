@@ -1,9 +1,8 @@
 // 단계별 막힘 히트맵. 담당: 프론트 B
 // 전체 탭: 행 = 반 / 반 탭: 행 = 학생 (+ 맨 아래 반 평균), 열 = 풀이 단계 5개, 색 = 막힘률
-import type { TeacherDashboard } from '../mocks/teacherDashboard'
-import { STEPS, type Step } from '../types'
+import { type Dashboard, STEPS, type Step } from '../types'
 
-type HeatRow = TeacherDashboard['heatmap'][number]
+type HeatRow = Dashboard['heatmap'][number]
 
 interface Props {
   rows: HeatRow[]
@@ -12,13 +11,12 @@ interface Props {
   onSelect?: (id: string) => void
 }
 
-/** 막힘률(0~1) → 칸 색. 높을수록 진한 빨강 */
+/** 막힘률(0~1) → 칸 색. 20% 미만은 회색, 40% 이상은 굵은 흰 숫자 */
 function heatClass(rate: number) {
-  if (rate >= 0.6) return 'bg-red-600 text-white font-semibold'
-  if (rate >= 0.45) return 'bg-red-400 text-white'
-  if (rate >= 0.3) return 'bg-rose-200 text-rose-900'
-  if (rate >= 0.15) return 'bg-rose-50 text-rose-800'
-  return 'bg-slate-50 text-slate-500'
+  if (rate >= 0.6) return 'bg-heat-4 text-white font-bold'
+  if (rate >= 0.4) return 'bg-heat-3 text-white font-bold'
+  if (rate >= 0.2) return 'bg-heat-2 text-ink'
+  return 'bg-canvas text-ink-sub'
 }
 
 const pct = (rate: number) => `${Math.round(rate * 100)}%`
@@ -38,7 +36,7 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
   const rowKeys = [...grid.keys()].sort()
 
   if (rowKeys.length === 0) {
-    return <div className="py-8 text-center text-sm text-slate-400">아직 풀이 기록이 없어요.</div>
+    return <div className="py-8 text-center text-sm text-ink-sub">아직 풀이 기록이 없어요.</div>
   }
 
   const colAvg = STEPS.map((step) =>
@@ -51,8 +49,8 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
-        <span className="h-2 w-2 shrink-0 rounded-full bg-red-600" />
+      <div className="mb-3 flex items-center gap-2 rounded-lg bg-alert-soft px-3 py-2 text-sm text-alert">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-alert" />
         <span>
           <b>{worstStep}</b> 단계에서 막히는 {byStudent ? '학생' : '반'}이 가장 많아요 · 평균 {pct(colAvg[worstIdx])}
           {byStudent && highCount > 0 && ` · ${rowKeys.length}명 중 ${highCount}명이 60% 이상`}
@@ -62,13 +60,13 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
       <div className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-1 text-center text-xs">
           <thead>
-            <tr className="text-slate-500">
+            <tr className="text-ink-sub">
               <th className="w-20 text-left font-normal">{byStudent ? '학생' : '반'}</th>
               {STEPS.map((step, i) => (
                 <th key={step} className="font-normal">
-                  <span className={i === worstIdx ? 'font-semibold text-red-600' : ''}>{step}</span>
+                  <span className={i === worstIdx ? 'font-semibold text-alert' : ''}>{step}</span>
                   {i === worstIdx && (
-                    <span className="ml-1 rounded bg-red-600 px-1 py-0.5 text-[10px] text-white">가장 막힘</span>
+                    <span className="ml-1 rounded bg-alert px-1 py-0.5 text-[10px] text-white">가장 막힘</span>
                   )}
                 </th>
               ))}
@@ -84,7 +82,7 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
                   onClick={clickable ? () => onSelect(k) : undefined}
                   className={clickable ? 'cursor-pointer' : ''}
                 >
-                  <td className={`text-left text-slate-600 ${selected ? 'font-bold text-indigo-700' : ''}`}>
+                  <td className={`text-left text-ink-sub ${selected ? 'font-bold text-brand' : ''}`}>
                     {rowLabel(k)}
                   </td>
                   {STEPS.map((step, i) => {
@@ -92,9 +90,9 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
                     return (
                       <td
                         key={step}
-                        className={`h-9 rounded-md ${v === undefined ? 'bg-white text-slate-300' : heatClass(v)} ${
-                          i === worstIdx ? 'ring-2 ring-red-300' : ''
-                        } ${selected ? 'outline-2 outline-indigo-500' : ''}`}
+                        className={`h-9 rounded-md ${v === undefined ? 'bg-white text-ink-sub' : heatClass(v)} ${
+                          i === worstIdx ? 'ring-2 ring-alert' : ''
+                        } ${selected ? 'outline-2 outline-brand' : ''}`}
                       >
                         {v === undefined ? '–' : pct(v)}
                       </td>
@@ -105,11 +103,11 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
             })}
             {byStudent && (
               <tr>
-                <td className="pt-1 text-left font-semibold text-slate-700">반 평균</td>
+                <td className="pt-1 text-left font-semibold text-ink">반 평균</td>
                 {colAvg.map((v, i) => (
                   <td
                     key={STEPS[i]}
-                    className={`h-10 rounded-md text-sm ${heatClass(v)} ${i === worstIdx ? 'ring-2 ring-red-500' : ''}`}
+                    className={`h-10 rounded-md text-sm ${heatClass(v)} ${i === worstIdx ? 'ring-2 ring-alert' : ''}`}
                   >
                     {pct(v)}
                   </td>
@@ -120,9 +118,9 @@ export default function Heatmap({ rows, isAll, selectedId, onSelect }: Props) {
         </table>
       </div>
 
-      <div className="mt-2 flex items-center justify-end gap-1 text-[11px] text-slate-500">
+      <div className="mt-2 flex items-center justify-end gap-1 text-[11px] text-ink-sub">
         막힘률 낮음
-        {[0, 0.15, 0.3, 0.45, 0.6].map((v) => (
+        {[0, 0.2, 0.4, 0.6].map((v) => (
           <span key={v} className={`h-3 w-5 rounded-sm ${heatClass(v)}`} />
         ))}
         높음
