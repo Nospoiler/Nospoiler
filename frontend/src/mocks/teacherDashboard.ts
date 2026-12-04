@@ -2,10 +2,8 @@
 // 반 탭에서 학생별 히트맵을 그리려고 heatmap 행에 student_id를 추가로 넣는다.
 import { MISCONCEPTION_LABELS, STEPS, type Dashboard, type MisconceptionCode } from '../types'
 
-/** 공용 Dashboard 타입 + 히트맵 행의 선택 필드 student_id (백엔드와 합의 전까지 교사 화면에서만 사용) */
-export type TeacherDashboard = Omit<Dashboard, 'heatmap'> & {
-  heatmap: (Dashboard['heatmap'][number] & { student_id?: string })[]
-}
+/** 공용 Dashboard 타입과 동일 (백엔드 #14에서 heatmap.student_id: string | null 확정) */
+export type TeacherDashboard = Dashboard
 
 // ---------------------------------------------------------------------------
 // 교사 대시보드 mock
@@ -94,6 +92,7 @@ const studentHeat = (classId: string, st: MockStudent): HeatRow[] =>
 const classHeat = (classId: string): HeatRow[] =>
   STEP_LIST.map((step, i) => ({
     class_id: classId,
+    student_id: null,
     step,
     stuck_rate: round2(avg(CLASS_STUDENTS[classId].map((st) => st.steps[i]))),
   }))
