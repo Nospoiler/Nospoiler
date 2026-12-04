@@ -104,6 +104,14 @@ npm run dev                   # http://localhost:5173
 - 학생 화면: http://localhost:5173/student
 - 교사 화면: http://localhost:5173/teacher
 
+## 배포 (Render)
+
+`main`에 push하면 Render가 `Dockerfile`로 자동 재배포합니다. 백엔드가 빌드된 프론트까지 같이 서빙하므로 주소 하나로 학생·교사 화면이 모두 열립니다.
+
+- API 키는 Render 대시보드 → Environment에서만 입력 (`render.yaml`에는 키 이름만 있음)
+- 무료 플랜은 15분간 접속이 없으면 잠듭니다 → **시연 5분 전에 한 번 열어두기**
+- 재배포·재시작 시 DB가 초기화되고 더미 데이터가 다시 생성됩니다
+
 ---
 
 ## 팀 작업 안내
