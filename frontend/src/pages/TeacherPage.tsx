@@ -33,7 +33,24 @@ function Card({ title, value, sub, warn }: { title: string; value: string; sub?:
 }
 
 function StudentDetail({ student, data }: { student: Student; data: Dashboard }) {
-  const rows = data.heatmap.filter((r) => r.student_id === student.id)
+  const ownRows = data.heatmap.filter((r) => r.student_id === student.id)
+  // 전체 탭의 히트맵은 반 단위라 학생 줄이 없다 → 그 학생 반의 데이터를 따로 불러온다
+  const [classRows, setClassRows] = useState<Dashboard['heatmap']>([])
+  const [loadingRows, setLoadingRows] = useState(false)
+  const needFetch = ownRows.length === 0 && data.class_id === 'all'
+  useEffect(() => {
+    if (!needFetch) return
+    let alive = true
+    setLoadingRows(true)
+    fetchDashboard(student.id.split('-')[1])
+      .then((d) => alive && setClassRows(d.heatmap.filter((r) => r.student_id === student.id)))
+      .catch(() => alive && setClassRows([]))
+      .finally(() => alive && setLoadingRows(false))
+    return () => {
+      alive = false
+    }
+  }, [needFetch, student.id])
+  const rows = ownRows.length ? ownRows : classRows
   return (
     <div className="grid grid-cols-2 gap-4 rounded-lg bg-canvas p-4 text-sm">
       <div className="space-y-1">
@@ -57,7 +74,9 @@ function StudentDetail({ student, data }: { student: Student; data: Dashboard })
       </div>
       <div className="space-y-1">
         <div className="text-xs text-ink-sub">단계별 막힘률</div>
-        {rows.length === 0 ? (
+        {loadingRows ? (
+          <div className="text-xs text-ink-sub">불러오는 중…</div>
+        ) : rows.length === 0 ? (
           <div className="text-xs text-ink-sub">단계별 기록이 없어요.</div>
         ) : (
           STEPS.map((step) => {
