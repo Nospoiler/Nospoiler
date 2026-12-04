@@ -1,25 +1,20 @@
 // 첫 화면: 역할 선택 (학생 / 교사)
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { TEACHER_CODE, setSession } from '../auth'
+import { setSession } from '../auth'
 
 export default function HomePage() {
   const navigate = useNavigate()
   const [classNo, setClassNo] = useState('3')
   const [number, setNumber] = useState('7')
-  const [code, setCode] = useState('')
-  const [codeError, setCodeError] = useState(false)
 
   const startStudent = () => {
     setSession({ role: 'student', studentId: `1-${classNo}-${number.padStart(2, '0')}` })
     navigate('/student')
   }
 
+  // 교사는 원클릭 입장 (데모용, 인증 없음)
   const startTeacher = () => {
-    if (code.trim() !== TEACHER_CODE) {
-      setCodeError(true)
-      return
-    }
     setSession({ role: 'teacher' })
     navigate('/teacher')
   }
@@ -77,21 +72,11 @@ export default function HomePage() {
             <h3 className="mt-2 text-xl font-bold">선생님으로 시작</h3>
             <p className="text-sm text-slate-500">문제를 출제하고 반별 학습 현황을 확인해요</p>
           </div>
-          <label className="text-xs text-slate-500">
-            교사 코드
-            <input
-              type="password"
-              className={`mt-1 block w-full rounded border px-3 py-2 text-sm text-slate-900 ${codeError ? 'border-rose-400' : ''}`}
-              placeholder="교사 코드를 입력하세요"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value)
-                setCodeError(false)
-              }}
-              onKeyDown={(e) => e.key === 'Enter' && startTeacher()}
-            />
-          </label>
-          {codeError && <div className="-mt-2 text-xs text-rose-600">교사 코드가 맞지 않아요.</div>}
+          <ul className="space-y-1 text-sm text-slate-600">
+            <li>· 반별 학습률과 막힌 단계 확인</li>
+            <li>· 다음 수업에서 다시 설명할 부분 추천</li>
+            <li>· 문제 출제와 새 문제 추가</li>
+          </ul>
           <button onClick={startTeacher} className="mt-auto rounded-lg bg-slate-800 py-2.5 font-semibold text-white">
             대시보드로 가기
           </button>
