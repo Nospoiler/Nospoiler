@@ -1,9 +1,17 @@
 // 학생 채팅 화면 (CLAUDE.md 10장). 담당: 프론트 A
-// 뼈대: 레이아웃 + API 연결까지. 컴포넌트 분리·디자인은 여기서부터 다듬는다.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { getSession } from '../auth'
 import type { ChatResponse, ExplainResponse, Problem } from '../types'
+import ChatBubble from '../components/ChatBubble'
+import ErrorNotice from '../components/ErrorNotice'
+import ExplainBox from '../components/ExplainBox'
+import HintButton from '../components/HintButton'
+import ProblemList from '../components/ProblemList'
+import TopBar from '../components/TopBar'
+
+const MAX_HINT = 3
+const HINT_PENALTY = 20 // 백엔드 차감값과 같아야 함
 
 interface Msg {
   role: 'student' | 'ai'
@@ -16,6 +24,7 @@ export default function StudentPage() {
   const studentId = session?.role === 'student' ? session.studentId : '1-3-07'
   const classId = studentId.split('-')[1]
   const [problems, setProblems] = useState<Problem[]>([])
+  const [problemsFailed, setProblemsFailed] = useState(false)
   const [current, setCurrent] = useState<Problem | null>(null)
   const [sessionId, setSessionId] = useState('')
   const [messages, setMessages] = useState<Msg[]>([])
@@ -24,164 +33,173 @@ export default function StudentPage() {
   const [explanation, setExplanation] = useState('')
   const [result, setResult] = useState<ExplainResponse | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // 문제를 바꾼 뒤 늦게 도착한 이전 응답을 무시하기 위한 현재 세션 ID
+  const sessionRef = useRef('')
+  const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    api.getProblems(classId).then(setProblems).catch(() => setProblems([]))
+    setProblemsFailed(false)
+    api
+        .getProblems(classId)
+        .then(setProblems)
+        .catch(() => {
+          setProblems([])
+          setProblemsFailed(true)
+        })
   }, [classId])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading, result])
 
   const selectProblem = (p: Problem) => {
     api.resetMock()
+    const sid = `${studentId}-${p.id}-${Date.now()}`
+    sessionRef.current = sid
     setCurrent(p)
-    setSessionId(`${studentId}-${p.id}-${Date.now()}`)
+    setSessionId(sid)
     setMessages([])
     setState(null)
     setResult(null)
     setExplanation('')
+    setError(null)
+    setLoading(false)
   }
 
   const applyResponse = (r: ChatResponse) => {
     setState(r)
-    setMessages((m) => [...m, { role: 'ai', text: r.reply }])
+    if (r?.reply) setMessages((m) => [...m, { role: 'ai', text: r.reply }])
   }
 
   const send = async () => {
-    if (!current || !input.trim() || loading) return
+    if (!current || !input.trim()) return
+    else if (loading) return
+    const sid = sessionId
     const text = input.trim()
     setInput('')
+    setError(null)
     setMessages((m) => [...m, { role: 'student', text }])
     setLoading(true)
     try {
-      applyResponse(await api.chat({ session_id: sessionId, student_id: studentId, problem_id: current.id, message: text }))
+      const r = await api.chat({ session_id: sid, student_id: studentId, problem_id: current.id, message: text })
+      if (sessionRef.current === sid) applyResponse(r)
     } catch {
-      setMessages((m) => [...m, { role: 'ai', text: '잠시 연결이 불안정해요. 다시 한 번 보내 줄래요?' }])
+      if (sessionRef.current === sid)
+        setMessages((m) => [...m, { role: 'ai', text: '잠시 연결이 불안정해요. 다시 한 번 보내 줄래요?' }])
     } finally {
-      setLoading(false)
+      if (sessionRef.current === sid) setLoading(false)
     }
   }
 
   const askHint = async () => {
     if (!sessionId || loading) return
+    const sid = sessionId
+    setError(null)
     setLoading(true)
     try {
-      applyResponse(await api.hint(sessionId))
+      const r = await api.hint(sid)
+      if (sessionRef.current === sid) applyResponse(r)
+    } catch {
+      if (sessionRef.current === sid) setError('힌트를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.')
     } finally {
-      setLoading(false)
+      if (sessionRef.current === sid) setLoading(false)
     }
   }
 
   const submitExplain = async () => {
     if (!explanation.trim() || loading) return
+    const sid = sessionId
+    setError(null)
     setLoading(true)
     try {
-      setResult(await api.explain(sessionId, explanation.trim()))
+      const r = await api.explain(sid, explanation.trim())
+      if (sessionRef.current === sid) setResult(r)
+    } catch {
+      if (sessionRef.current === sid) setError('채점 중 문제가 생겼어요. 작성한 설명은 그대로 있으니 다시 제출해 주세요.')
     } finally {
-      setLoading(false)
+      if (sessionRef.current === sid) setLoading(false)
     }
   }
 
   const hintLevel = state?.hint_level ?? 0
-  const showExplain = state?.stage === 'explain' || state?.solved
+  const hintExhausted = hintLevel >= MAX_HINT
+  const showExplain = state?.stage === 'explain' || !!state?.solved
 
   return (
-    <div className="flex h-[calc(100vh-57px)]">
-      {/* 왼쪽: 문제 목록 */}
-      <aside className="w-64 shrink-0 overflow-y-auto border-r bg-white p-4">
-        <h2 className="mb-2 text-sm font-semibold">{classId}반 오늘의 문제</h2>
-        <ul className="space-y-2">
-          {problems.map((p) => (
-            <li key={p.id}>
-              <button
-                onClick={() => selectProblem(p)}
-                className={`w-full rounded border px-3 py-2 text-left text-sm ${current?.id === p.id ? 'border-indigo-500 bg-indigo-50' : 'hover:bg-slate-50'}`}
-              >
-                <div className="font-medium">{p.question}</div>
-                <div className="text-xs text-slate-500">
-                  {p.title} · 난이도 {'★'.repeat(p.difficulty)}
-                </div>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      <div className="flex h-[calc(100vh-57px)]">
+        <ProblemList
+            classId={classId}
+            problems={problems}
+            currentId={current?.id}
+            onSelect={selectProblem}
+            loadFailed={problemsFailed}
+        />
 
-      {/* 가운데: 채팅 */}
-      <main className="flex flex-1 flex-col">
-        {!current ? (
-          <div className="m-auto text-slate-400">왼쪽에서 문제를 골라 주세요.</div>
-        ) : (
-          <>
-            {/* 상단: 현재 문제, 힌트 게이지, 자립도 */}
-            <div className="flex items-center gap-6 border-b bg-white px-6 py-3">
-              <div className="text-xl font-bold">{current.question}</div>
-              <div className="flex items-center gap-1 text-xs text-slate-500">
-                힌트
-                {[1, 2, 3].map((lv) => (
-                  <span key={lv} className={`h-3 w-8 rounded ${lv <= hintLevel ? 'bg-amber-400' : 'bg-slate-200'}`} />
-                ))}
-                <span className="ml-1">{hintLevel}/3</span>
-              </div>
-              <div className="ml-auto text-sm">
-                자립도 <b className="text-lg text-indigo-600">{state?.independence ?? 100}</b>
-              </div>
-            </div>
+        <main className="flex min-w-0 flex-1 flex-col">
+          {!current ? (
+              <div className="m-auto text-slate-400">왼쪽에서 문제를 골라 주세요.</div>
+          ) : (
+              <>
+                <TopBar question={current.question} hintLevel={hintLevel} independence={state?.independence ?? 100} />
+                {error && <ErrorNotice message={error} onClose={() => setError(null)} />}
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-6">
-              {messages.map((m, i) => (
-                <div key={i} className={`flex ${m.role === 'student' ? 'justify-end' : 'justify-start'}`}>
-                  <div
-                    className={`max-w-[70%] rounded-2xl px-4 py-2 text-sm ${m.role === 'student' ? 'bg-indigo-600 text-white' : 'border bg-white'}`}
-                  >
-                    {m.text}
-                  </div>
-                </div>
-              ))}
-              {loading && <div className="text-sm text-slate-400">생각하는 중…</div>}
-
-              {showExplain && (
-                <div className="rounded-xl border-2 border-indigo-200 bg-white p-4">
-                  <div className="mb-2 font-semibold">내 말로 설명하기</div>
-                  <textarea
-                    className="h-24 w-full rounded border p-2 text-sm"
-                    placeholder="왜 그렇게 풀었는지 단계별로 설명해 보세요."
-                    value={explanation}
-                    onChange={(e) => setExplanation(e.target.value)}
-                  />
-                  <button onClick={submitExplain} className="mt-2 rounded bg-indigo-600 px-4 py-1.5 text-sm text-white">
-                    제출
-                  </button>
-                  {result && (
-                    <div className="mt-3 rounded-lg bg-indigo-50 p-3">
-                      <div className="text-2xl font-bold text-indigo-700">{result.score}점</div>
-                      <div className="text-sm">{result.feedback}</div>
-                    </div>
+                <div className="flex-1 space-y-3 overflow-y-auto p-6">
+                  {messages.length === 0 && !loading && (
+                      <p className="text-center text-sm text-slate-400">
+                        풀이나 궁금한 점을 입력해 보세요. 막히면 힌트를 볼 수 있어요.
+                      </p>
                   )}
-                </div>
-              )}
-            </div>
+                  {messages.map((m, i) => (
+                      <ChatBubble key={i} role={m.role} text={m.text} />
+                  ))}
+                  {loading && !showExplain && (
+                      <div className="flex justify-start">
+                        <div className="animate-pulse rounded-2xl border bg-white px-4 py-2 text-sm text-slate-400">
+                          생각하는 중…
+                        </div>
+                      </div>
+                  )}
 
-            <div className="flex items-center gap-2 border-t bg-white p-4">
-              <button
-                onClick={askHint}
-                disabled={hintLevel >= 3}
-                title="힌트를 보면 자립도가 깎여요"
-                className="rounded border border-amber-400 px-3 py-2 text-sm text-amber-700 disabled:opacity-40"
-              >
-                힌트 더 보기 <span className="text-xs">(자립도 -20)</span>
-              </button>
-              <input
-                className="flex-1 rounded border px-3 py-2 text-sm"
-                placeholder="풀이나 질문을 입력하세요"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && send()}
-              />
-              <button onClick={send} className="rounded bg-indigo-600 px-4 py-2 text-sm text-white">
-                보내기
-              </button>
-            </div>
-          </>
-        )}
-      </main>
-    </div>
+                  {showExplain && (
+                      <ExplainBox
+                          value={explanation}
+                          onChange={setExplanation}
+                          onSubmit={submitExplain}
+                          loading={loading}
+                          result={result}
+                      />
+                  )}
+                  <div ref={bottomRef} />
+                </div>
+
+                <div className="flex items-start gap-2 border-t bg-white p-4">
+                  <HintButton
+                      onClick={askHint}
+                      disabled={loading || hintExhausted || showExplain}
+                      penalty={HINT_PENALTY}
+                      exhausted={hintExhausted}
+                  />
+                  <input
+                      className="flex-1 rounded border px-3 py-2 text-sm disabled:bg-slate-50"
+                      placeholder="풀이나 질문을 입력하세요"
+                      value={input}
+                      disabled={loading}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && send()}
+                  />
+                  <button
+                      onClick={send}
+                      disabled={loading || !input.trim()}
+                      className="rounded bg-indigo-600 px-4 py-2 text-sm text-white disabled:opacity-40"
+                  >
+                    보내기
+                  </button>
+                </div>
+              </>
+          )}
+        </main>
+      </div>
   )
 }
