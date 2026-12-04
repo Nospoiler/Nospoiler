@@ -1,0 +1,59 @@
+[
+  {
+    "id": "eq01",
+    "title": "이항 연습",
+    "question": "2x + 3 = 7",
+    "answer": "x = 2",
+    "difficulty": 1,
+    "solution_steps": [
+      { "step": "이항", "work": "2x = 7 - 3" },
+      { "step": "동류항 정리", "work": "2x = 4" },
+      { "step": "계수로 나누기", "work": "x = 2" },
+      { "step": "검산", "work": "2(2) + 3 = 7 ✔" }
+    ],
+    "common_misconceptions": ["SIGN_TRANSPOSE"]
+  },
+  {
+    "id": "eq02",
+    "title": "빼기가 있는 일차방정식",
+    "question": "3x - 5 = 10",
+    "answer": "x = 5",
+    "difficulty": 1,
+    "solution_steps": [
+      { "step": "이항", "work": "3x = 10 + 5" },
+      { "step": "동류항 정리", "work": "3x = 15" },
+      { "step": "계수로 나누기", "work": "x = 5" },
+      { "step": "검산", "work": "3(5) - 5 = 10 ✔" }
+    ],
+    "common_misconceptions": ["SIGN_TRANSPOSE"]
+  },
+  {
+    "id": "eq03",
+    "title": "음수 계수 일차방정식",
+    "question": "-2x + 4 = 10",
+    "answer": "x = -3",
+    "difficulty": 2,
+    "solution_steps": [
+      { "step": "이항", "work": "-2x = 10 - 4" },
+      { "step": "동류항 정리", "work": "-2x = 6" },
+      { "step": "계수로 나누기", "work": "x = -3" },
+      { "step": "검산", "work": "-2(-3) + 4 = 10 ✔" }
+    ],
+    "common_misconceptions": ["SIGN_TRANSPOSE", "NEGATIVE_DIVIDE"]
+  },
+  {
+    "id": "eq05",
+    "title": "괄호가 있는 일차방정식",
+    "question": "2(x + 3) = 14",
+    "answer": "x = 4",
+    "difficulty": 2,
+    "solution_steps": [
+      { "step": "괄호 풀기", "work": "2x + 6 = 14" },
+      { "step": "이항", "work": "2x = 14 - 6" },
+      { "step": "동류항 정리", "work": "2x = 8" },
+      { "step": "계수로 나누기", "work": "x = 4" },
+      { "step": "검산", "work": "2(4 + 3) = 14 ✔" }
+    ],
+    "common_misconceptions": ["DISTRIBUTE_PARTIAL", "SIGN_TRANSPOSE"]
+  }
+]
