@@ -2,7 +2,9 @@
 import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Dashboard } from '../types'
 
-export default function TrendChart({ trend }: { trend: Dashboard['trend'] }) {
+export default function TrendChart({ trend: rawTrend }: { trend: Dashboard['trend'] }) {
+  // 백엔드는 소수 둘째 자리까지 주므로 화면에는 정수로 보여준다
+  const trend = rawTrend.map((t) => ({ ...t, avg_independence: Math.round(t.avg_independence) }))
   if (trend.length === 0) {
     return <div className="py-8 text-center text-sm text-slate-400">추이 데이터가 없어요.</div>
   }

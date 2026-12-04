@@ -38,10 +38,10 @@ function StudentDetail({ student, data }: { student: Student; data: Dashboard })
     <div className="grid grid-cols-2 gap-4 rounded-lg bg-canvas p-4 text-sm">
       <div className="space-y-1">
         <div>
-          학습률 <b>{student.learning_rate}%</b> ({student.understood ? '이해' : '미이해'})
+          학습률 <b>{Math.round(student.learning_rate)}%</b> ({student.understood ? '이해' : '미이해'})
         </div>
         <div>
-          자립도 <b>{student.independence}</b> · 설명 점수 <b>{student.avg_score}점</b>
+          자립도 <b>{Math.round(student.independence)}</b> · 설명 점수 <b>{Math.round(student.avg_score)}점</b>
         </div>
         <div>
           주요 오개념{' '}
@@ -129,6 +129,7 @@ export default function TeacherPage() {
   const students = data
     ? [...data.students].sort((a, b) => Number(b.alert) - Number(a.alert) || a.learning_rate - b.learning_rate)
     : []
+  const weekChange = data ? Math.round(data.week_change) : 0
   const maxMis = Math.max(1, ...(data?.misconceptions.map((m) => m.count) ?? []))
   const toggleStudent = (id: string) => setSelectedId((cur) => (cur === id ? null : id))
 
@@ -169,19 +170,19 @@ export default function TeacherPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Card
               title="평균 학습률"
-              value={`${data.avg_learning_rate}%`}
+              value={`${Math.round(data.avg_learning_rate)}%`}
               sub={`이해 ${data.understood_count}명 · 미이해 ${data.not_understood_count}명`}
             />
             <Card
               title="평균 자립도"
-              value={`${data.avg_independence}`}
+              value={`${Math.round(data.avg_independence)}`}
               sub={
-                data.week_change === 0
+                weekChange === 0
                   ? '지난주와 같아요'
-                  : `지난주 대비 ${data.week_change > 0 ? '▲' : '▼'} ${Math.abs(data.week_change)}`
+                  : `지난주 대비 ${weekChange > 0 ? '▲' : '▼'} ${Math.abs(weekChange)}`
               }
             />
-            <Card title="평균 설명 점수" value={`${data.avg_explain_score}점`} sub="자기 말로 설명한 점수 평균" />
+            <Card title="평균 설명 점수" value={`${Math.round(data.avg_explain_score)}점`} sub="자기 말로 설명한 점수 평균" />
             <Card
               title="관심 필요 학생"
               value={`${data.students.filter((s) => s.alert).length}명`}
@@ -299,15 +300,15 @@ function StudentRow({ s, open, onClick, data }: { s: Student; open: boolean; onC
           {s.id}
         </td>
         <td className={s.learning_rate < 50 ? 'text-alert' : s.learning_rate >= 60 ? 'text-ok' : ''}>
-          {s.learning_rate}%
+          {Math.round(s.learning_rate)}%
         </td>
         <td>
           <span className={`rounded px-1.5 py-0.5 text-xs ${badge}`}>
             {s.alert ? '관심 필요' : s.understood ? '이해' : '미이해'}
           </span>
         </td>
-        <td>{s.independence}</td>
-        <td>{s.avg_score}</td>
+        <td>{Math.round(s.independence)}</td>
+        <td>{Math.round(s.avg_score)}</td>
         <td className="text-xs text-ink-sub">
           {s.top_misconception ? MISCONCEPTION_LABELS[s.top_misconception] : '-'}
         </td>
