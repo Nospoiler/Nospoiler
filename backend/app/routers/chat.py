@@ -12,7 +12,7 @@ VALID_STAGES = {"diagnose", "hint", "explain", "done"}
 
 FALLBACK_REPLY = "좋아요. 지금 어느 단계까지 해봤는지 식으로 한 번 써 줄래요?"
 SAFE_REPLY = "정답은 직접 찾아야 실력이 돼요! 지금 식에서 다음에 할 일은 무엇일까요?"
-SOLVED_REPLY = "정답이에요, 잘했어요! 이제 왜 그렇게 풀었는지 각 단계를 자기 말로 설명해 줄래요?"
+CORRECT_REPLY = "맞아요! 스스로 정답을 찾아냈네요 👏 이제 왜 그렇게 풀었는지 내 말로 설명해 볼까요?"
 
 
 class ChatBody(BaseModel):
@@ -73,11 +73,12 @@ def chat(body: ChatBody):
     )
     out = _clean(raw, s, problem)
 
-    # 정답 서버 판정: 학생이 정답을 말했으면 AI 판단과 상관없이 설명 단계로 넘긴다
-    if S.says_answer(body.message, problem["answer"]):
-        if not out["solved"]:
-            out["reply"] = SOLVED_REPLY  # AI가 정답을 놓쳤을 때만 고정 문구로 교체
-        out.update(solved=True, stage="explain", misconception=None)
+    # 정답 서버 판정: 학생 메시지에 정답이 있으면 AI 판단과 상관없이 정답 처리
+    # (AI가 정답을 확인하며 "x = 4"를 말해도 유출 방지에 걸려 엉뚱한 답이 나가던 문제 방지)
+    if S.contains_answer(body.message, problem["answer"]) and s["stage"] in ("diagnose", "hint"):
+        if not bool(raw.get("solved")):
+            out["reply"] = CORRECT_REPLY
+        out.update(stage="explain", solved=True, misconception=None)
 
     hint_level = s["hint_level"]
     if out["misconception"]:
@@ -95,7 +96,13 @@ def chat(body: ChatBody):
 def hint(body: HintBody):
     s = S.get(body.session_id)
     if not s:
-        raise HTTPException(404, "먼저 문제를 골라 대화를 시작해 주세요.")
+        # 첫 메시지 전에 힌트 버튼을 누른 경우: 프론트가 만드는 세션 ID 형식
+        # "{학생ID 1-3-07}-{문제ID}-{시각}"에서 학생·문제를 꺼내 세션을 만든다 (API 형식은 그대로)
+        parts = body.session_id.split("-")
+        if len(parts) >= 5 and get_problem(parts[3]):
+            s = S.get_or_create(body.session_id, "-".join(parts[:3]), parts[3])
+        else:
+            raise HTTPException(404, "먼저 문제를 골라 대화를 시작해 주세요.")
     problem = get_problem(s["problem_id"])
     hint_level = min(s["hint_level"] + 1, 3)
 
