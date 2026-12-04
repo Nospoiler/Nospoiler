@@ -74,7 +74,7 @@ export interface Dashboard {
   avg_independence: number
   week_change: number
   avg_explain_score: number
-  heatmap: { class_id: string; step: Step; stuck_rate: number }[]
+  heatmap: { class_id: string; student_id: string | null; step: Step; stuck_rate: number }[]
   misconceptions: { code: MisconceptionCode; label: string; count: number }[]
   recommendation: string
   students: {

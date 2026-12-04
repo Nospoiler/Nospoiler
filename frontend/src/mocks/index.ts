@@ -97,6 +97,7 @@ export const mockDashboard: Dashboard = {
   heatmap: ['1', '2', '3', '4', '5'].flatMap((c) =>
     (['괄호 풀기', '이항', '동류항 정리', '계수로 나누기', '검산'] as const).map((step) => ({
       class_id: c,
+      student_id: null,
       step,
       stuck_rate:
         c === '3' && step === '이항' ? 0.62 : c === '5' && step === '괄호 풀기' ? 0.55 : 0.15 + ((Number(c) * 7 + step.length) % 10) / 50,

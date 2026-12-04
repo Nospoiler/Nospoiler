@@ -5,13 +5,16 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      # LLM: Anthropic 공식 API로 Claude Opus 4.8 직접 호출
+      # timelyai 프록시는 한국 IP만 허용(Render 미국 서버에서 403)이라 배포에서는 쓰지 않는다.
+      # 프록시는 로컬(.env의 ANTHROPIC_BASE_URL)에서만 사용.
       - key: LLM_PROVIDER
-        value: gemini
+        value: anthropic
       - key: LLM_MODEL
-        sync: false   # Render 대시보드에서 입력
-      - key: GEMINI_API_KEY
-        sync: false   # Render 대시보드에서 입력 (커밋 금지)
+        value: claude-opus-4-8
       - key: ANTHROPIC_API_KEY
+        sync: false   # Render 대시보드에서 입력 (커밋 금지)
+      - key: GEMINI_API_KEY
         sync: false
       - key: OPENAI_API_KEY
         sync: false
