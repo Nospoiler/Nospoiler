@@ -1,18 +1,22 @@
 interface Props {
-  level: number
-  max?: number
+    level: number
+    max?: number
 }
 
 export default function HintGauge({ level, max = 3 }: Props) {
-  return (
-    <div className="flex items-center gap-1 text-xs text-slate-500" aria-label={`힌트 ${level}/${max} 사용`}>
-      힌트
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={`h-3 w-8 rounded ${i < level ? 'bg-amber-400' : 'bg-slate-200'}`} />
-      ))}
-      <span className="ml-1">
-        {level}/{max}
-      </span>
-    </div>
-  )
+    return (
+        <div aria-label={`힌트 ${level}/${max} 사용`}>
+            <div className="mb-1.5 text-xs text-slate-500">
+                사용한 힌트{' '}
+                <b className="text-amber-500">
+                    {level} / {max}
+                </b>
+            </div>
+            <div className="flex gap-1.5">
+                {Array.from({ length: max }, (_, i) => (
+                    <span key={i} className={`h-1.5 w-10 rounded-full ${i < level ? 'bg-amber-400' : 'bg-slate-200'}`} />
+                ))}
+            </div>
+        </div>
+    )
 }
