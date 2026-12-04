@@ -1,6 +1,7 @@
 // 학생 채팅 화면 (CLAUDE.md 10장). 담당: 프론트 A
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
+import { getSession } from '../auth'
 import type { ChatResponse, ExplainResponse, Problem } from '../types'
 import ChatBubble from '../components/ChatBubble'
 import ErrorNotice from '../components/ErrorNotice'
@@ -8,11 +9,6 @@ import ExplainBox from '../components/ExplainBox'
 import HintButton from '../components/HintButton'
 import ProblemList from '../components/ProblemList'
 import TopBar from '../components/TopBar'
-
-// 학생 ID 형식 1-{반}-{번호:02d}
-const STUDENT_IDS = [1, 2, 3, 4, 5].flatMap((c) =>
-    [1, 2, 3, 7].map((n) => `1-${c}-${String(n).padStart(2, '0')}`),
-)
 
 const MAX_HINT = 3
 const HINT_PENALTY = 20 // 백엔드 차감값과 같아야 함
@@ -23,7 +19,9 @@ interface Msg {
 }
 
 export default function StudentPage() {
-  const [studentId, setStudentId] = useState('1-3-07')
+  // 첫 화면에서 고른 학생 ID (형식 1-{반}-{번호:02d}). RequireRole이 있어서 항상 student 세션이다.
+  const session = getSession()
+  const studentId = session?.role === 'student' ? session.studentId : '1-3-07'
   const classId = studentId.split('-')[1]
   const [problems, setProblems] = useState<Problem[]>([])
   const [problemsFailed, setProblemsFailed] = useState(false)
@@ -132,9 +130,6 @@ export default function StudentPage() {
   return (
       <div className="flex h-[calc(100vh-57px)]">
         <ProblemList
-            studentIds={STUDENT_IDS}
-            studentId={studentId}
-            onStudentChange={setStudentId}
             classId={classId}
             problems={problems}
             currentId={current?.id}

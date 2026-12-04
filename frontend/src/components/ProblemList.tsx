@@ -1,9 +1,7 @@
 import type { Problem } from '../types'
 
+// 학생 ID는 첫 화면(역할 선택)에서 정해지므로 여기서는 고르지 않는다.
 interface Props {
-  studentIds: string[]
-  studentId: string
-  onStudentChange: (id: string) => void
   classId: string
   problems: Problem[]
   currentId?: string | number
@@ -12,9 +10,6 @@ interface Props {
 }
 
 export default function ProblemList({
-  studentIds,
-  studentId,
-  onStudentChange,
   classId,
   problems,
   currentId,
@@ -23,18 +18,6 @@ export default function ProblemList({
 }: Props) {
   return (
     <aside className="w-64 shrink-0 overflow-y-auto border-r bg-white p-4">
-      <label className="mb-3 block text-xs text-slate-500">
-        학생 ID
-        <select
-          className="mt-1 block w-full rounded border px-2 py-1 text-sm text-slate-900"
-          value={studentId}
-          onChange={(e) => onStudentChange(e.target.value)}
-        >
-          {studentIds.map((id) => (
-            <option key={id}>{id}</option>
-          ))}
-        </select>
-      </label>
       <h2 className="mb-2 text-sm font-semibold">{classId}반 오늘의 문제</h2>
       {loadFailed && <p className="text-xs text-red-600">문제 목록을 불러오지 못했어요. 새로고침해 주세요.</p>}
       {!loadFailed && problems.length === 0 && <p className="text-xs text-slate-400">오늘 등록된 문제가 없어요.</p>}

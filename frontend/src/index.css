@@ -1,1 +1,48 @@
 @import "tailwindcss";
+
+/*
+ * 공통 테마 — 학생·교사 화면이 같은 색과 모양을 쓰도록 여기서만 정의한다.
+ * 사용 예: bg-brand text-white / bg-brand-soft / text-ink-sub / bg-heat-3 / rounded-card / shadow-card
+ * Figma 시안의 색·간격과 같은 값이다. 바꿀 때는 PM과 상의.
+ */
+@theme {
+  /* 글꼴: Pretendard (index.html에서 CDN 로드) */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  /* 메인 색 (남색) — 버튼, 선택된 탭, 학생 말풍선 */
+  --color-brand: #3d4bd8;
+  --color-brand-dark: #2f3ab0;
+  --color-brand-soft: #eef0ff; /* 연한 배경: 선택된 문제, 추천 박스 */
+
+  /* 강조 색 (주황) — 힌트 게이지, "힌트 더 보기" */
+  --color-hint: #f59e0b;
+  --color-hint-soft: #fff7e6;
+
+  /* 상태 색 */
+  --color-ok: #16a34a;       /* 이해함 */
+  --color-ok-soft: #e9f8ef;
+  --color-alert: #e11d48;    /* 관심 필요, 미이해 */
+  --color-alert-soft: #fdecef;
+
+  /* 히트맵 막힘률 4단계 (0~20 / 20~40 / 40~60 / 60%+) */
+  --color-heat-1: #fdf2f2;
+  --color-heat-2: #fbc9c9;
+  --color-heat-3: #f37272;
+  --color-heat-4: #d61f1f;
+
+  /* 글자 · 배경 · 선 */
+  --color-ink: #1b1f2e;      /* 본문 */
+  --color-ink-sub: #646b80;  /* 보조 글자 */
+  --color-surface: #ffffff;  /* 카드 */
+  --color-canvas: #f5f6fa;   /* 페이지 배경 */
+  --color-line: #e3e6ee;     /* 테두리 */
+
+  /* 모양 */
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(27 31 46 / 0.04), 0 4px 16px rgb(27 31 46 / 0.06);
+}
+
+body {
+  @apply bg-canvas text-ink antialiased;
+}
