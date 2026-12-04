@@ -65,6 +65,24 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", "", s).lower()
 
 
+def contains_answer(message: str, answer: str) -> bool:
+    """학생 메시지에 정답이 들어 있는지 서버가 직접 판정한다 (AI 판단과 무관).
+    "x = 4", "x=4", "x는 4", "x가 4", "답은 4", 숫자만 "4" 단독 입력을 정답으로 본다.
+    "2x=4"(계수가 붙은 식), "x=40", "x=4.5", "x=4/3"은 정답이 아니다."""
+    value = _norm(answer).split("=")[-1]
+    if not value:
+        return False
+    m = _norm(message).replace("．", ".")
+    if m.rstrip("!.?~") == value:  # 숫자만 단독으로 입력
+        return True
+    pattern = (
+        r"(?<![0-9a-z)\-])(?:x(?:=|는|가|의값은|값은)|답은|답:|답=)"
+        + re.escape(value)
+        + r"(?![0-9./])"
+    )
+    return re.search(pattern, m) is not None
+
+
 def leaks_answer(reply: str, answer: str) -> bool:
     """AI 답변에 정답(x = 4 등)이 그대로 들어있는지 검사 — 정답 유출 안전장치"""
     a = _norm(answer)
